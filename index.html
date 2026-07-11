@@ -7,7 +7,7 @@
     <!-- Tailwind CSS for modern and clean UI -->
     <script src="https://jsdelivr.net"></script>
     
-    <!-- 🚀 UNIVERSAL FIXED CDN LINK (Works on GitHub Pages, Vercel & PC Directly) -->
+    <!-- Stable OpenCV.js CDN Link -->
     <script async src="https://opencv.org" onload="onOpenCvReady();" onerror="onOpenCvError();" type="text/javascript"></script>
 </head>
 <body class="bg-gray-100 font-sans min-h-screen p-4 md:p-8 flex flex-col justify-between">
@@ -69,54 +69,78 @@
         const TOTAL_QUESTIONS = 80; 
         let correctAnswers = {};
 
+        // 1. Initialize Answer Key Options
         function initAnswerKey() {
             const container = document.getElementById('answer-key-container');
             container.innerHTML = '';
+            
+            // LocalStorage se saved keys load karein
             const savedKey = localStorage.getItem('omr_answer_key');
-            if(savedKey) correctAnswers = JSON.parse(savedKey);
+            if(savedKey) {
+                correctAnswers = JSON.parse(savedKey);
+            }
 
             for (let i = 1; i <= TOTAL_QUESTIONS; i++) {
-                if(!correctAnswers[i]) correctAnswers[i] = 'A'; 
+                if(!correctAnswers[i]) correctAnswers[i] = 'A'; // Default selection 'A'
+                
                 let row = document.createElement('div');
-                row.className = "flex items-center justify-between bg-white p-2 rounded shadow-sm text-sm";
+                row.className = "flex items-center justify-between bg-white p-2 rounded shadow-sm text-sm border border-gray-100";
+                
+                let buttonsHTML = ['A', 'B', 'C', 'D'].map(opt => {
+                    return `<button type="button" onclick="setAnswer(${i}, '${opt}')" id="btn-${i}-${opt}" class="w-8 h-8 rounded-full border transition-all cursor-pointer font-bold text-xs" style="outline:none;"></button>`;
+                }).join('');
+
                 row.innerHTML = `
-                    <span class="font-bold text-gray-600">Q${i}.</span>
-                    <div class="space-x-1">
-                        ${['A', 'B', 'C', 'D'].map(opt => `
-                            <button onclick="setAnswer(${i}, '${opt}')" id="btn-${i}-${opt}" class="w-8 h-8 rounded-full border transition-all cursor-pointer ${correctAnswers[i] === opt ? 'bg-blue-600 text-white border-blue-600' : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'}">
-                                ${opt}
-                            </button>
-                        `).join('')}
+                    <span class="font-bold text-gray-600 ml-2">Q${i}.</span>
+                    <div class="space-x-1 mr-2">
+                        ${buttonsHTML}
                     </div>
                 `;
                 container.appendChild(row);
+                
+                // Color apply karne ke liye initial state update karein
+                updateRowStyles(i, correctAnswers[i]);
             }
         }
 
+        // 2. Selection badalne aur color switch karne ka majboot logic
         function setAnswer(qNum, option) {
             correctAnswers[qNum] = option;
+            updateRowStyles(qNum, option);
+        }
+
+        function updateRowStyles(qNum, selectedOpt) {
             ['A', 'B', 'C', 'D'].forEach(opt => {
                 const btn = document.getElementById(`btn-${qNum}-${opt}`);
-                btn.className = (opt === option) ? 
-                    "w-8 h-8 rounded-full border bg-blue-600 text-white border-blue-600 transition-all cursor-pointer" : 
-                    "w-8 h-8 rounded-full border bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200 transition-all cursor-pointer";
+                if (btn) {
+                    if (opt === selectedOpt) {
+                        btn.style.backgroundColor = "#2563eb"; // Royal Blue
+                        btn.style.color = "#ffffff";
+                        btn.style.borderColor = "#2563eb";
+                        btn.innerText = opt;
+                    } else {
+                        btn.style.backgroundColor = "#f3f4f6"; // Light Gray
+                        btn.style.color = "#374151";
+                        btn.style.borderColor = "#d1d5db";
+                        btn.innerText = opt;
+                    }
+                }
             });
         }
 
         function saveAnswers() {
             localStorage.setItem('omr_answer_key', JSON.stringify(correctAnswers));
-            alert('✅ Answer Key saved successfully!');
+            alert('✅ Answer Key saved successfully! App adapted immediately.');
         }
 
-        // 1. If Loading succeeds
+        // OpenCV Load success checks
         function onOpenCvReady() {
             document.getElementById('status').className = "text-center p-2 mb-6 bg-green-100 text-green-800 rounded-lg text-sm font-semibold";
-            document.getElementById('status').innerText = "✅ AI Engine Active! System is Live on Cloud.";
+            document.getElementById('status').innerText = "✅ AI Engine Active! System is Live.";
             document.getElementById('imageUpload').disabled = false;
             initAnswerKey();
         }
 
-        // 2. Automated Smart Bypass (If network still restricts heavy scripts)
         function onOpenCvError() {
             switchToLocalMode();
         }
@@ -136,7 +160,7 @@
 
         // Image Handling
         document.getElementById('imageUpload').addEventListener('change', function(e) {
-            let file = e.target.files[0];
+            let file = e.target.files;
             if (!file) return;
 
             let reader = new FileReader();
@@ -182,3 +206,7 @@
     </script>
 </body>
 </html>
+
+
+
+
